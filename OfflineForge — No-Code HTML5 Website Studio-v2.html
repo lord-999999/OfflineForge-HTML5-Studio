@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OfflineForge — No-Code Offline HTML5 Website Studio</title>
+<meta name="claude:search" content="An offline, no-code HTML5 website builder single-page app. Add page sections (navbar, hero, cards, forms, pricing, FAQ) from a block library, edit text and styles with a visual inspector, preview at desktop, tablet, or mobile widths, then export or download a self-contained offline HTML5 file with optional PWA support. Works like a lightweight visual site builder, similar to Webflow or Carrd.">
+<style>
+  :root {
+    --bg-dark: #0f172a;
+    --bg-panel: #1e293b;
+    --bg-hover: #334155;
+    --border: #334155;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --danger: #ef4444;
+    --success: #10b981;
+    --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font-ui);
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* Top Toolbar */
+  header.topbar {
+    height: 54px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    gap: 12px;
+    z-index: 20;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: -0.3px;
+  }
+  .brand-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  button.btn {
+    background: var(--bg-hover);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button.btn:hover { background: #475569; }
+  button.btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  button.btn.primary:hover { background: var(--accent-hover); }
+  button.btn.success {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  button.btn.danger {
+    background: rgba(239, 68, 68, 0.15);
+    border-color: var(--danger);
+    color: #fca5a5;
+  }
+  button.btn.danger:hover {
+    background: var(--danger);
+    color: #fff;
+  }
+  button.btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* Main Workspace */
+  .workspace {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 54px);
+    overflow: hidden;
+  }
+
+  /* Left Sidebar */
+  aside.sidebar-left {
+    width: 280px;
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: #162032;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 6px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+  }
+  .tab-btn.active {
+    color: var(--text-main);
+    border-bottom-color: var(--accent);
+    background: var(--bg-panel);
+  }
+  .panel-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: none;
+  }
+  .panel-content.active { display: block; }
+
+  .section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 12px 0 8px;
+    font-weight: 700;
+  }
+  .section-title:first-child { margin-top: 0; }
+
+  .component-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .comp-card {
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .comp-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .comp-icon { font-size: 18px; margin-bottom: 4px; display: block; }
+  .comp-label { font-size: 12px; font-weight: 500; }
+
+  /* DOM Tree */
+  .dom-tree-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 2px;
+    border: 1px solid transparent;
+  }
+  .dom-tree-item:hover { background: var(--bg-hover); }
+  .dom-tree-item.selected {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .dom-tag {
+    font-family: var(--font-mono);
+    color: #60a5fa;
+    font-size: 11px;
+  }
+
+  /* Center Canvas Area */
+  main.canvas-container {
+    flex: 1;
+    background: #0b1120;
+    background-image: radial-gradient(#1e293b 1px, transparent 1px);
+    background-size: 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    overflow: auto;
+    position: relative;
+  }
+  .canvas-frame-wrapper {
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    border-radius: 8px;
+    overflow: hidden;
+    transition: width 0.25s ease;
+    width: 100%;
+    max-width: 1100px;
+    min-height: 85vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .canvas-frame-wrapper.tablet { max-width: 768px; }
+  .canvas-frame-wrapper.mobile { max-width: 390px; }
+
+  .browser-bar {
+    height: 32px;
+    background: #e2e8f0;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 6px;
+    border-bottom: 1px solid #cbd5e1;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: #ef4444; }
+  .dot.y { background: #f59e0b; }
+  .dot.g { background: #10b981; }
+  .url-preview {
+    margin-left: 10px;
+    background: #fff;
+    color: #475569;
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 4px;
+    flex: 1;
+    font-family: var(--font-mono);
+  }
+
+  iframe#site-canvas {
+    width: 100%;
+    flex: 1;
+    border: none;
+    background: #fff;
+    min-height: 78vh;
+  }
+
+  /* Right Inspector Sidebar */
+  aside.sidebar-right {
+    width: 320px;
+    background: var(--bg-panel);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .form-group { margin-bottom: 12px; }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    color: var(--text-main);
+    padding: 6px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-family: var(--font-ui);
+  }
+  input[type="color"] {
+    width: 100%;
+    height: 30px;
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    cursor: pointer;
+    padding: 2px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  textarea { font-family: var(--font-mono); resize: vertical; }
+
+  .js-template-card {
+    background: var(--bg-dark);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+  .js-template-card h4 { font-size: 13px; margin-bottom: 4px; color: #f8fafc; }
+  .js-template-card p { font-size: 11px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 780px;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .modal-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-body {
+    padding: 18px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-footer {
+    padding: 12px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .meta-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-dark);
+    padding: 8px 10px;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .badge-pill {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 99px;
+    font-size: 10px;
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+
+  /* ====== Responsive / mobile layout ====== */
+  html, body { height: 100%; }
+  body { height: 100vh; height: 100dvh; }
+
+  .workspace { height: auto; flex: 1; min-height: 0; }
+
+  aside.sidebar-left, aside.sidebar-right { position: relative; }
+
+  .drawer-toggle { display: none; }
+  .drawer-close {
+    display: none;
+    position: absolute;
+    top: 8px; right: 8px;
+    z-index: 5;
+    padding: 4px 8px;
+  }
+  .drawer-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 24;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  @media (max-width: 900px) {
+    header.topbar {
+      flex-wrap: wrap;
+      height: auto;
+      padding: 8px 10px;
+      row-gap: 8px;
+    }
+    .brand { font-size: 14px; flex: 1 1 100%; }
+    .brand-badge { display: none; }
+    .drawer-toggle { display: inline-flex; }
+
+    .toolbar-group {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      width: 100%;
+      padding-bottom: 2px;
+    }
+    .toolbar-group button.btn { flex: 0 0 auto; white-space: nowrap; }
+
+    aside.sidebar-left, aside.sidebar-right {
+      position: fixed;
+      top: 0; bottom: 0;
+      width: min(86vw, 320px);
+      z-index: 30;
+      box-shadow: 0 0 40px rgba(0,0,0,0.6);
+      transition: transform .25s ease;
+    }
+    aside.sidebar-left { left: 0; transform: translateX(-105%); }
+    aside.sidebar-right { right: 0; transform: translateX(105%); }
+    aside.sidebar-left.open, aside.sidebar-right.open { transform: translateX(0); }
+    .drawer-close { display: inline-flex; }
+
+    main.canvas-container { padding: 10px; }
+    .canvas-frame-wrapper { min-height: 70vh; }
+  }
+
+  @media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+    .modal-body { padding: 14px; }
+    .modal { max-height: 94vh; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <button class="btn drawer-toggle" onclick="toggleDrawer('left')" aria-label="Open blocks panel">☰</button>
+    <span>⚡ OfflineForge</span>
+    <span class="brand-badge">100% Offline HTML5 Studio</span>
+    <button class="btn drawer-toggle" style="margin-left:auto;" onclick="toggleDrawer('right')" aria-label="Open inspector panel">🎛️</button>
+  </div>
+
+  <div class="toolbar-group">
+    <button class="btn active" id="view-desktop" onclick="setViewport('desktop')">🖥️ Desktop</button>
+    <button class="btn" id="view-tablet" onclick="setViewport('tablet')">📱 Tablet</button>
+    <button class="btn" id="view-mobile" onclick="setViewport('mobile')">📲 Mobile</button>
+  </div>
+
+  <div class="toolbar-group">
+    <button class="btn" onclick="openMetaModal()">🏷️ Meta &amp; PWA App</button>
+    <button class="btn" onclick="saveProjectLocal()">💾 Save Draft</button>
+    <button class="btn" onclick="clearCanvasConfirm()">🗑️ Reset</button>
+    <button class="btn primary" onclick="openExportModal()">⬇️ Export HTML5</button>
+  </div>
+</header>
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawers()"></div>
+
+<div class="workspace">
+  <!-- LEFT SIDEBAR: ADD ELEMENTS & DOM TREE -->
+  <aside class="sidebar-left">
+    <button class="btn drawer-close" onclick="closeDrawers()" aria-label="Close panel">✕</button>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchLeftTab('elements', this)">+ Add Blocks</button>
+      <button class="tab-btn" onclick="switchLeftTab('layers', this)">🌳 DOM Tree</button>
+    </div>
+
+    <div id="tab-elements" class="panel-content active">
+      <div class="section-title">Layout &amp; Structure</div>
+      <div class="component-grid">
+        <div class="comp-card" onclick="addElement('navbar')"><span class="comp-icon">🧭</span><span class="comp-label">Navbar</span></div>
+        <div class="comp-card" onclick="addElement('hero')"><span class="comp-icon">🦸</span><span class="comp-label">Hero Banner</span></div>
+        <div class="comp-card" onclick="addElement('section')"><span class="comp-icon">📦</span><span class="comp-label">Container</span></div>
+        <div class="comp-card" onclick="addElement('grid2')"><span class="comp-icon">columns</span><span class="comp-label">2-Col Grid</span></div>
+        <div class="comp-card" onclick="addElement('card')"><span class="comp-icon">🃏</span><span class="comp-label">Feature Card</span></div>
+        <div class="comp-card" onclick="addElement('footer')"><span class="comp-icon">🦶</span><span class="comp-label">Footer</span></div>
+      </div>
+
+      <div class="section-title">Typography &amp; Media</div>
+      <div class="component-grid">
+        <div class="comp-card" onclick="addElement('heading')"><span class="comp-icon">🔤</span><span class="comp-label">Heading</span></div>
+        <div class="comp-card" onclick="addElement('paragraph')"><span class="comp-icon">📝</span><span class="comp-label">Paragraph</span></div>
+        <div class="comp-card" onclick="addElement('button')"><span class="comp-icon">🔘</span><span class="comp-label">Button</span></div>
+        <div class="comp-card" onclick="addElement('image')"><span class="comp-icon">🖼️</span><span class="comp-label">Image (Offline)</span></div>
+        <div class="comp-card" onclick="addElement('list')"><span class="comp-icon">📋</span><span class="comp-label">Bullet List</span></div>
+        <div class="comp-card" onclick="addElement('divider')"><span class="comp-icon">➖</span><span class="comp-label">Divider</span></div>
+      </div>
+
+      <div class="section-title">Interactive HTML5 Widgets</div>
+      <div class="component-grid">
+        <div class="comp-card" onclick="addElement('form')"><span class="comp-icon">✉️</span><span class="comp-label">Contact Form</span></div>
+        <div class="comp-card" onclick="addElement('accordion')"><span class="comp-icon">📂</span><span class="comp-label">FAQ Accordion</span></div>
+        <div class="comp-card" onclick="addElement('pricing')"><span class="comp-icon">💳</span><span class="comp-label">Pricing Box</span></div>
+        <div class="comp-card" onclick="addElement('badge')"><span class="comp-icon">🏷️</span><span class="comp-label">Status Pill</span></div>
+      </div>
+    </div>
+
+    <div id="tab-layers" class="panel-content">
+      <div class="section-title">Visual DOM Hierarchy</div>
+      <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px;">Click any element to select, reorder, or delete it.</p>
+      <div id="dom-tree-container"></div>
+    </div>
+  </aside>
+
+  <!-- CENTER CANVAS -->
+  <main class="canvas-container">
+    <div class="canvas-frame-wrapper" id="canvas-wrapper">
+      <div class="browser-bar">
+        <span class="dot r"></span>
+        <span class="dot y"></span>
+        <span class="dot g"></span>
+        <div class="url-preview" id="browser-title-bar">index.html — Offline Live Canvas (Double-click text to edit)</div>
+      </div>
+      <iframe id="site-canvas"></iframe>
+    </div>
+  </main>
+
+  <!-- RIGHT SIDEBAR: CSS CUSTOMIZER & JS TEMPLATES -->
+  <aside class="sidebar-right">
+    <button class="btn drawer-close" onclick="closeDrawers()" aria-label="Close panel">✕</button>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchRightTab('style', this)">🎨 CSS &amp; Size</button>
+      <button class="tab-btn" onclick="switchRightTab('js', this)">⚡ JS Features</button>
+      <button class="tab-btn" onclick="switchRightTab('page', this)">🌐 Page CSS</button>
+    </div>
+
+    <!-- TAB 1: ELEMENT INSPECTOR -->
+    <div id="rtab-style" class="panel-content active">
+      <div id="no-selection-msg" style="text-align:center; padding:30px 10px; color:var(--text-muted); font-size:12px;">
+        Click any element on the canvas to resize it, edit text, or customize its CSS visually.
+      </div>
+
+      <div id="inspector-controls" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="badge-pill" id="selected-tag-badge">DIV</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn" style="padding:3px 7px;" title="Move Up" onclick="moveSelected(-1)">↑</button>
+            <button class="btn" style="padding:3px 7px;" title="Move Down" onclick="moveSelected(1)">↓</button>
+            <button class="btn" style="padding:3px 7px;" title="Duplicate" onclick="duplicateSelected()">⧉</button>
+            <button class="btn danger" style="padding:3px 7px;" title="Remove Element" onclick="deleteSelected()">✕</button>
+          </div>
+        </div>
+
+        <div class="section-title">Content &amp; Attributes</div>
+        <div class="form-group" id="text-edit-group">
+          <label>Text / Inner Content</label>
+          <textarea id="prop-text" rows="2" oninput="updateSelectedProp('text', this.value)"></textarea>
+        </div>
+
+        <div class="form-group" id="image-upload-group" style="display:none;">
+          <label>Replace Image (Works Offline via Base64)</label>
+          <input type="file" accept="image/*" onchange="handleLocalImageUpload(event)" style="font-size:11px;">
+        </div>
+
+        <div class="form-group" id="link-edit-group" style="display:none;">
+          <label>Link URL (href)</label>
+          <input type="text" id="prop-href" placeholder="#section or https://..." oninput="updateSelectedProp('href', this.value)">
+        </div>
+
+        <div class="section-title">Dimensions &amp; Sizing</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Width (e.g. 100%, 300px)</label>
+            <input type="text" id="css-width" placeholder="auto" oninput="applyStyle('width', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Height (e.g. auto, 250px)</label>
+            <input type="text" id="css-height" placeholder="auto" oninput="applyStyle('height', this.value)">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Quick Scale / Size Multiplier: <span id="scale-val">100%</span></label>
+          <input type="range" min="50" max="200" value="100" id="css-scale" oninput="scaleElement(this.value)">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Padding (px)</label>
+            <input type="number" id="css-padding" min="0" max="200" oninput="applyStyle('padding', this.value + 'px')">
+          </div>
+          <div class="form-group">
+            <label>Margin Bottom (px)</label>
+            <input type="number" id="css-marginBottom" min="0" max="200" oninput="applyStyle('marginBottom', this.value + 'px')">
+          </div>
+        </div>
+
+        <div class="section-title">Typography</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Font Size (px)</label>
+            <input type="number" id="css-fontSize" min="8" max="120" oninput="applyStyle('fontSize', this.value + 'px')">
+          </div>
+          <div class="form-group">
+            <label>Font Weight</label>
+            <select id="css-fontWeight" onchange="applyStyle('fontWeight', this.value)">
+              <option value="400">Normal (400)</option>
+              <option value="600">Semi-Bold (600)</option>
+              <option value="700">Bold (700)</option>
+              <option value="800">Extra Bold (800)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Text Alignment</label>
+          <select id="css-textAlign" onchange="applyStyle('textAlign', this.value)">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+            <option value="justify">Justify</option>
+          </select>
+        </div>
+
+        <div class="section-title">Colors, Borders &amp; Effects</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Text Color</label>
+            <input type="color" id="css-color" oninput="applyStyle('color', this.value)">
+          </div>
+          <div class="form-group">
+            <label>Background Color</label>
+            <input type="color" id="css-backgroundColor" oninput="applyStyle('backgroundColor', this.value)">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Border Radius (px)</label>
+            <input type="number" id="css-borderRadius" min="0" max="100" oninput="applyStyle('borderRadius', this.value + 'px')">
+          </div>
+          <div class="form-group">
+            <label>Box Shadow</label>
+            <select id="css-boxShadow" onchange="applyStyle('boxShadow', this.value)">
+              <option value="none">None</option>
+              <option value="0 2px 8px rgba(0,0,0,0.08)">Soft</option>
+              <option value="0 10px 25px rgba(0,0,0,0.15)">Medium</option>
+              <option value="0 20px 40px rgba(0,0,0,0.25)">Elevated</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Custom Inline CSS Rules</label>
+          <textarea id="css-raw" rows="2" placeholder="border: 2px solid #3b82f6; letter-spacing: 1px;" onchange="applyRawCss(this.value)"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: HIGH-LEVEL JAVASCRIPT TEMPLATES -->
+    <div id="rtab-js" class="panel-content">
+      <div class="section-title">1-Click Interactive JS Modules</div>
+      <p style="font-size:11px; color:var(--text-muted); margin-bottom:12px;">
+        Add or remove high-level JavaScript behaviors without writing code.
+      </p>
+
+      <div class="js-template-card">
+        <h4>🌓 Dark / Light Theme Toggle</h4>
+        <p>Injects a floating theme switcher button that toggles dark mode across your exported site.</p>
+        <button class="btn primary" id="js-btn-darkmode" onclick="toggleJsFeature('darkmode')">+ Enable Feature</button>
+      </div>
+
+      <div class="js-template-card">
+        <h4>⬆️ Smooth Scroll-to-Top Button</h4>
+        <p>Adds a floating back-to-top button when the visitor scrolls down the page.</p>
+        <button class="btn primary" id="js-btn-scrolltop" onclick="toggleJsFeature('scrolltop')">+ Enable Feature</button>
+      </div>
+
+      <div class="js-template-card">
+        <h4>✨ Scroll Reveal Animations</h4>
+        <p>Automatically animates sections smoothly into view as users scroll using IntersectionObserver.</p>
+        <button class="btn primary" id="js-btn-scrollreveal" onclick="toggleJsFeature('scrollreveal')">+ Enable Feature</button>
+      </div>
+
+      <div class="js-template-card">
+        <h4>🔔 Interactive Toast Notifications</h4>
+        <p>Turns form submissions and button clicks into sleek on-screen confirmation popups.</p>
+        <button class="btn primary" id="js-btn-toast" onclick="toggleJsFeature('toast')">+ Enable Feature</button>
+      </div>
+
+      <div class="js-template-card">
+        <h4>📲 Offline PWA Service Worker</h4>
+        <p>Registers an inline offline cache script so installed web apps load without internet.</p>
+        <button class="btn primary" id="js-btn-pwa" onclick="toggleJsFeature('pwa')">+ Enable Feature</button>
+      </div>
+
+      <div class="section-title">Custom JavaScript (Optional)</div>
+      <textarea id="custom-js-input" rows="4" placeholder="// Optional custom JS executed on DOMContentLoaded" onchange="state.customJs = this.value; renderCanvas();"></textarea>
+    </div>
+
+    <!-- TAB 3: GLOBAL PAGE STYLES -->
+    <div id="rtab-page" class="panel-content">
+      <div class="section-title">Global Page Styling</div>
+      <div class="form-group">
+        <label>Page Font Family</label>
+        <select id="global-font" onchange="updateGlobalCss('fontFamily', this.value)">
+          <option value="system-ui, -apple-system, sans-serif">Modern System Sans</option>
+          <option value="Georgia, 'Times New Roman', serif">Editorial Serif</option>
+          <option value="'Courier New', monospace">Tech Monospace</option>
+          <option value="'Trebuchet MS', sans-serif">Clean Humanist</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Page Background</label>
+          <input type="color" id="global-bg" value="#ffffff" oninput="updateGlobalCss('backgroundColor', this.value)">
+        </div>
+        <div class="form-group">
+          <label>Default Text Color</label>
+          <input type="color" id="global-color" value="#1e293b" oninput="updateGlobalCss('color', this.value)">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Global Custom CSS Sheet</label>
+        <textarea id="global-custom-css" rows="8" placeholder="/* Add any custom CSS classes or rules here */" oninput="state.globalCustomCss = this.value; renderCanvas();"></textarea>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- MODAL: META TAGS & PWA WEB APP CONFIGURATOR -->
+<div class="modal-backdrop" id="meta-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>🏷️ Meta Tags, SEO &amp; Installable Web App (PWA)</h3>
+      <button class="btn" onclick="closeModal('meta-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Website Title (&lt;title&gt;)</label>
+          <input type="text" id="meta-title" value="My Offline HTML5 Website" oninput="state.meta.title = this.value; updateBrowserBar();">
+        </div>
+        <div class="form-group">
+          <label>Theme Color (Mobile Browser Bar)</label>
+          <input type="color" id="meta-theme-color" value="#3b82f6" oninput="state.meta.themeColor = this.value">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Meta Description (SEO)</label>
+        <input type="text" id="meta-desc" placeholder="A fast, offline-ready HTML5 website built from scratch." oninput="state.meta.description = this.value">
+      </div>
+
+      <div class="section-title">Installable Web App (PWA) Meta Presets</div>
+      <div style="background:var(--bg-dark); padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:14px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:13px; font-weight:600;">
+          <input type="checkbox" id="pwa-enable-check" checked onchange="togglePwaMeta(this.checked)">
+          Enable Installable Web App Mode (Apple &amp; Android PWA Meta + Embedded Manifest)
+        </label>
+        <p style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+          Automatically injects <code>apple-mobile-web-app-capable</code>, <code>mobile-web-app-capable</code>, app short name, and a self-contained data-URI Web App Manifest so visitors can "Add to Home Screen" or install as a standalone desktop/mobile app.
+        </p>
+        <div class="form-row" style="margin-top:10px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>App Short Name</label>
+            <input type="text" id="pwa-short-name" value="OfflineApp" oninput="state.meta.appName = this.value">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Display Mode</label>
+            <select id="pwa-display" onchange="state.meta.display = this.value">
+              <option value="standalone">Standalone (App Window)</option>
+              <option value="fullscreen">Fullscreen</option>
+              <option value="minimal-ui">Minimal UI</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Add Any Custom &lt;meta&gt; Tag</div>
+      <div class="form-row" style="grid-template-columns: 1fr 1fr 2fr auto; align-items:end;">
+        <div class="form-group">
+          <label>Attribute Type</label>
+          <select id="custom-meta-attr">
+            <option value="name">name</option>
+            <option value="property">property (OpenGraph)</option>
+            <option value="http-equiv">http-equiv</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Key (e.g. keywords, author)</label>
+          <input type="text" id="custom-meta-key" placeholder="author">
+        </div>
+        <div class="form-group">
+          <label>Content Value</label>
+          <input type="text" id="custom-meta-val" placeholder="Jane Doe">
+        </div>
+        <div class="form-group">
+          <button class="btn primary" onclick="addCustomMeta()">+ Add</button>
+        </div>
+      </div>
+
+      <div id="custom-meta-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn primary" onclick="closeModal('meta-modal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EXPORT STANDALONE HTML5 -->
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>📦 Export Standalone Offline HTML5 Website</h3>
+      <button class="btn" onclick="closeModal('export-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">
+        Your entire website—HTML5 structure, CSS styles, Base64 offline images, PWA Web App manifest, and interactive JavaScript—is compiled into a single self-contained file that runs anywhere without internet.
+      </p>
+      <textarea id="exported-code-box" rows="16" readonly></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="copyExportedCode()">📋 Copy HTML</button>
+      <button class="btn success" onclick="downloadHtmlFile()">⬇️ Download index.html</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// STATE & TEMPLATES
+// ==========================================
+let state = {
+  selectedId: null,
+  meta: {
+    title: "My Offline HTML5 Website",
+    description: "Built 100% offline with OfflineForge HTML5 Studio.",
+    themeColor: "#3b82f6",
+    pwaEnabled: true,
+    appName: "OfflineApp",
+    display: "standalone",
+    customTags: [
+      { attr: "name", key: "keywords", value: "html5, offline, web app" }
+    ]
+  },
+  globalCss: {
+    fontFamily: "system-ui, -apple-system, sans-serif",
+    backgroundColor: "#ffffff",
+    color: "#1e293b"
+  },
+  globalCustomCss: "",
+  jsFeatures: {
+    darkmode: false,
+    scrolltop: true,
+    scrollreveal: true,
+    toast: true,
+    pwa: true
+  },
+  customJs: "",
+  blocks: []
+};
+
+const BLOCK_TEMPLATES = {
+  navbar: {
+    tag: "nav",
+    label: "Navigation Bar",
+    html: `<div style="display:flex; justify-content:space-between; align-items:center; max-width:1100px; margin:0 auto; width:100%;">
+      <strong style="font-size:20px;">BrandName</strong>
+      <div style="display:flex; gap:20px;">
+        <a href="#features" style="text-decoration:none; color:inherit;">Features</a>
+        <a href="#about" style="text-decoration:none; color:inherit;">About</a>
+        <a href="#contact" style="text-decoration:none; color:inherit;">Contact</a>
+      </div>
+    </div>`,
+    style: {
+      padding: "16px 24px",
+      backgroundColor: "#0f172a",
+      color: "#ffffff",
+      width: "100%"
+    }
+  },
+  hero: {
+    tag: "header",
+    label: "Hero Section",
+    html: `<h1 style="font-size:42px; margin-bottom:16px; line-height:1.2;">Build Stunning HTML5 Sites Offline</h1>
+           <p style="font-size:18px; opacity:0.85; max-width:640px; margin:0 auto 24px;">Zero coding required. Customize layouts, install as a native web app, and export clean standalone HTML5.</p>
+           <a href="#get-started" style="display:inline-block; background:#3b82f6; color:#fff; padding:12px 28px; border-radius:8px; text-decoration:none; font-weight:600;">Get Started Free</a>`,
+    style: {
+      padding: "80px 24px",
+      textAlign: "center",
+      backgroundColor: "#f1f5f9",
+      color: "#0f172a",
+      width: "100%"
+    }
+  },
+  section: {
+    tag: "section",
+    label: "Content Container",
+    html: `<h2>Section Title</h2><p>Click to edit this container or adjust its size, colors, and spacing in the right panel.</p>`,
+    style: {
+      padding: "40px 24px",
+      maxWidth: "1000px",
+      margin: "0 auto 20px auto",
+      backgroundColor: "#ffffff",
+      borderRadius: "8px"
+    }
+  },
+  grid2: {
+    tag: "section",
+    label: "2-Column Grid",
+    html: `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:24px; max-width:1000px; margin:0 auto;">
+      <div style="padding:24px; border:1px solid #e2e8f0; border-radius:10px;">
+        <h3>⚡ Fast &amp; Offline</h3>
+        <p>Works completely without an internet connection or external CDNs.</p>
+      </div>
+      <div style="padding:24px; border:1px solid #e2e8f0; border-radius:10px;">
+        <h3>📲 Installable PWA</h3>
+        <p>Includes Web App Manifest &amp; mobile meta tags for home screen installation.</p>
+      </div>
+    </div>`,
+    style: {
+      padding: "32px 24px",
+      width: "100%"
+    }
+  },
+  card: {
+    tag: "article",
+    label: "Feature Card",
+    html: `<h3>Feature Highlight</h3><p>Describe your product, service, or idea clearly here. Resize or restyle freely.</p>`,
+    style: {
+      padding: "24px",
+      margin: "16px auto",
+      maxWidth: "420px",
+      backgroundColor: "#f8fafc",
+      borderRadius: "12px",
+      boxShadow: "0 10px 25px rgba(0,0,0,0.08)"
+    }
+  },
+  heading: {
+    tag: "h2",
+    label: "Heading",
+    text: "Editable Section Heading",
+    style: {
+      fontSize: "32px",
+      fontWeight: "700",
+      padding: "12px 24px",
+      textAlign: "center"
+    }
+  },
+  paragraph: {
+    tag: "p",
+    label: "Paragraph",
+    text: "This is a clean HTML5 paragraph block. Double-click directly on the canvas or use the right inspector to edit text, font size, alignment, and colors.",
+    style: {
+      fontSize: "16px",
+      lineHeight: "1.6",
+      padding: "10px 24px",
+      maxWidth: "800px",
+      margin: "0 auto 12px auto"
+    }
+  },
+  button: {
+    tag: "a",
+    label: "Action Button",
+    text: "Click Me",
+    href: "#action",
+    style: {
+      display: "inline-block",
+      padding: "12px 24px",
+      backgroundColor: "#3b82f6",
+      color: "#ffffff",
+      borderRadius: "8px",
+      textDecoration: "none",
+      fontWeight: "600",
+      margin: "12px 24px"
+    }
+  },
+  image: {
+    tag: "img",
+    label: "Offline Image",
+    src: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400" viewBox="0 0 800 400"><rect width="800" height="400" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#475569">Offline Image Placeholder (Upload your own in Inspector)</text></svg>`),
+    style: {
+      width: "100%",
+      maxWidth: "700px",
+      height: "auto",
+      display: "block",
+      margin: "16px auto",
+      borderRadius: "10px"
+    }
+  },
+  list: {
+    tag: "ul",
+    label: "Bullet List",
+    html: `<li>100% Offline HTML5 &amp; CSS3 Generation</li><li>Visual DOM Manipulation &amp; Resizing</li><li>Installable Web App (PWA) Support</li>`,
+    style: {
+      padding: "16px 48px",
+      maxWidth: "700px",
+      margin: "0 auto",
+      lineHeight: "1.8"
+    }
+  },
+  divider: {
+    tag: "hr",
+    label: "Divider Line",
+    html: "",
+    style: {
+      border: "none",
+      borderTop: "2px solid #e2e8f0",
+      margin: "24px auto",
+      width: "80%"
+    }
+  },
+  form: {
+    tag: "form",
+    label: "Contact Form",
+    html: `<h3 style="margin-bottom:12px;">Get In Touch</h3>
+           <input type="text" placeholder="Your Name" required style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #cbd5e1; border-radius:6px;">
+           <input type="email" placeholder="Your Email" required style="width:100%; padding:10px; margin-bottom:10px; border:1px solid #cbd5e1; border-radius:6px;">
+           <textarea placeholder="Message..." rows="3" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #cbd5e1; border-radius:6px;"></textarea>
+           <button type="submit" style="background:#3b82f6; color:#fff; border:none; padding:10px 20px; border-radius:6px; cursor:pointer; font-weight:600;">Send Message</button>`,
+    style: {
+      maxWidth: "500px",
+      margin: "24px auto",
+      padding: "24px",
+      border: "1px solid #e2e8f0",
+      borderRadius: "10px",
+      backgroundColor: "#f8fafc"
+    }
+  },
+  accordion: {
+    tag: "details",
+    label: "FAQ Accordion",
+    html: `<summary style="font-weight:700; cursor:pointer;">How does offline mode work?</summary>
+           <p style="margin-top:10px; opacity:0.85;">All styles, images, and scripts are bundled directly inside your HTML5 file so no internet connection is needed.</p>`,
+    style: {
+      maxWidth: "700px",
+      margin: "12px auto",
+      padding: "16px 20px",
+      border: "1px solid #cbd5e1",
+      borderRadius: "8px",
+      backgroundColor: "#ffffff"
+    }
+  },
+  pricing: {
+    tag: "div",
+    label: "Pricing Card",
+    html: `<span style="background:#dbeafe; color:#1d4ed8; padding:4px 10px; border-radius:99px; font-size:12px; font-weight:700;">PRO PLAN</span>
+           <h2 style="font-size:36px; margin:12px 0;">$0 <span style="font-size:14px; font-weight:400;">/ forever</span></h2>
+           <p style="margin-bottom:16px;">Full offline access, unlimited exports, and PWA support.</p>
+           <a href="#" style="display:block; background:#0f172a; color:#fff; padding:10px; border-radius:6px; text-decoration:none; font-weight:600;">Choose Plan</a>`,
+    style: {
+      maxWidth: "340px",
+      margin: "20px auto",
+      padding: "28px",
+      textAlign: "center",
+      border: "2px solid #3b82f6",
+      borderRadius: "14px",
+      backgroundColor: "#ffffff"
+    }
+  },
+  badge: {
+    tag: "div",
+    label: "Announcement Pill",
+    text: "✨ New: Install this website as an offline app!",
+    style: {
+      display: "inline-block",
+      padding: "6px 16px",
+      borderRadius: "999px",
+      backgroundColor: "#dbeafe",
+      color: "#1e40af",
+      fontSize: "13px",
+      fontWeight: "600",
+      margin: "12px auto"
+    }
+  },
+  footer: {
+    tag: "footer",
+    label: "Page Footer",
+    html: `<p>© 2026 My Offline HTML5 Website. Built without code.</p>`,
+    style: {
+      padding: "32px 24px",
+      textAlign: "center",
+      backgroundColor: "#0f172a",
+      color: "#94a3b8",
+      marginTop: "40px",
+      width: "100%"
+    }
+  }
+};
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+function init() {
+  const saved = localStorage.getItem("offlineforge_draft");
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+    } catch (e) {}
+  }
+  if (!state.blocks || state.blocks.length === 0) {
+    addElement("navbar", false);
+    addElement("hero", false);
+    addElement("grid2", false);
+    addElement("footer", false);
+  }
+  syncUiFromState();
+  renderCanvas();
+  renderDomTree();
+  renderCustomMetaList();
+}
+
+function uid() {
+  return "el_" + Math.random().toString(36).substr(2, 8);
+}
+
+function isMobileLayout() {
+  return window.matchMedia("(max-width: 900px)").matches;
+}
+
+function toggleDrawer(which) {
+  const el = document.querySelector(which === "left" ? ".sidebar-left" : ".sidebar-right");
+  const backdrop = document.getElementById("drawer-backdrop");
+  if (!el) return;
+  const isOpen = el.classList.contains("open");
+  document.querySelectorAll("aside").forEach(a => a.classList.remove("open"));
+  if (!isOpen) {
+    el.classList.add("open");
+    if (backdrop) backdrop.classList.add("open");
+  } else if (backdrop) {
+    backdrop.classList.remove("open");
+  }
+}
+
+function closeDrawers() {
+  document.querySelectorAll("aside").forEach(a => a.classList.remove("open"));
+  const backdrop = document.getElementById("drawer-backdrop");
+  if (backdrop) backdrop.classList.remove("open");
+}
+
+window.addEventListener("resize", () => {
+  if (!isMobileLayout()) closeDrawers();
+});
+
+// ==========================================
+// DOM MANIPULATION
+// ==========================================
+function addElement(type, selectAfter = true) {
+  const tpl = BLOCK_TEMPLATES[type];
+  if (!tpl) return;
+  const block = {
+    id: uid(),
+    type,
+    tag: tpl.tag,
+    label: tpl.label,
+    text: tpl.text !== undefined ? tpl.text : null,
+    html: tpl.html !== undefined ? tpl.html : null,
+    src: tpl.src || null,
+    href: tpl.href || null,
+    scale: 100,
+    style: { ...tpl.style }
+  };
+  state.blocks.push(block);
+  if (selectAfter) state.selectedId = block.id;
+  renderCanvas();
+  renderDomTree();
+  if (selectAfter) {
+    populateInspector();
+    if (isMobileLayout()) {
+      closeDrawers();
+      setTimeout(() => toggleDrawer('right'), 150);
+    }
+  }
+}
+
+function selectElement(id) {
+  state.selectedId = id;
+  renderDomTree();
+  populateInspector();
+  highlightInCanvas(id);
+  if (isMobileLayout()) {
+    closeDrawers();
+    setTimeout(() => toggleDrawer('right'), 150);
+  }
+}
+
+function deleteSelected() {
+  if (!state.selectedId) return;
+  state.blocks = state.blocks.filter(b => b.id !== state.selectedId);
+  state.selectedId = null;
+  renderCanvas();
+  renderDomTree();
+  populateInspector();
+}
+
+function duplicateSelected() {
+  const idx = state.blocks.findIndex(b => b.id === state.selectedId);
+  if (idx === -1) return;
+  const copy = JSON.parse(JSON.stringify(state.blocks[idx]));
+  copy.id = uid();
+  state.blocks.splice(idx + 1, 0, copy);
+  state.selectedId = copy.id;
+  renderCanvas();
+  renderDomTree();
+  populateInspector();
+}
+
+function moveSelected(dir) {
+  const idx = state.blocks.findIndex(b => b.id === state.selectedId);
+  if (idx === -1) return;
+  const target = idx + dir;
+  if (target < 0 || target >= state.blocks.length) return;
+  const temp = state.blocks[idx];
+  state.blocks[idx] = state.blocks[target];
+  state.blocks[target] = temp;
+  renderCanvas();
+  renderDomTree();
+}
+
+function renderDomTree() {
+  const container = document.getElementById("dom-tree-container");
+  container.innerHTML = "";
+  state.blocks.forEach((b, index) => {
+    const div = document.createElement("div");
+    div.className = "dom-tree-item" + (b.id === state.selectedId ? " selected" : "");
+    div.innerHTML = `
+      <span><span class="dom-tag">&lt;${b.tag}&gt;</span> ${b.label}</span>
+      <span style="opacity:0.6; font-size:10px;">#${index + 1}</span>
+    `;
+    div.onclick = () => selectElement(b.id);
+    container.appendChild(div);
+  });
+}
+
+// ==========================================
+// INSPECTOR & CSS CUSTOMIZATION
+// ==========================================
+function getSelectedBlock() {
+  return state.blocks.find(b => b.id === state.selectedId);
+}
+
+function populateInspector() {
+  const b = getSelectedBlock();
+  const noMsg = document.getElementById("no-selection-msg");
+  const controls = document.getElementById("inspector-controls");
+  if (!b) {
+    noMsg.style.display = "block";
+    controls.style.display = "none";
+    return;
+  }
+  noMsg.style.display = "none";
+  controls.style.display = "block";
+
+  document.getElementById("selected-tag-badge").textContent = `<${b.tag.toUpperCase()}> ${b.label}`;
+
+  // Text / HTML content
+  const textGroup = document.getElementById("text-edit-group");
+  const imgGroup = document.getElementById("image-upload-group");
+  const linkGroup = document.getElementById("link-edit-group");
+
+  if (b.tag === "img") {
+    textGroup.style.display = "none";
+    imgGroup.style.display = "block";
+  } else if (b.tag === "hr") {
+    textGroup.style.display = "none";
+    imgGroup.style.display = "none";
+  } else {
+    textGroup.style.display = "block";
+    imgGroup.style.display = "none";
+    document.getElementById("prop-text").value = b.text !== null ? b.text : (b.html || "");
+  }
+
+  linkGroup.style.display = b.tag === "a" ? "block" : "none";
+  if (b.tag === "a") document.getElementById("prop-href").value = b.href || "#";
+
+  // Sizing & CSS
+  document.getElementById("css-width").value = b.style.width || "";
+  document.getElementById("css-height").value = b.style.height || "";
+  document.getElementById("css-scale").value = b.scale || 100;
+  document.getElementById("scale-val").textContent = (b.scale || 100) + "%";
+
+  document.getElementById("css-padding").value = parseInt(b.style.padding) || 0;
+  document.getElementById("css-marginBottom").value = parseInt(b.style.marginBottom) || 0;
+  document.getElementById("css-fontSize").value = parseInt(b.style.fontSize) || 16;
+  document.getElementById("css-fontWeight").value = b.style.fontWeight || "400";
+  document.getElementById("css-textAlign").value = b.style.textAlign || "left";
+  document.getElementById("css-color").value = rgbToHex(b.style.color || "#1e293b");
+  document.getElementById("css-backgroundColor").value = rgbToHex(b.style.backgroundColor || "#ffffff");
+  document.getElementById("css-borderRadius").value = parseInt(b.style.borderRadius) || 0;
+  document.getElementById("css-boxShadow").value = b.style.boxShadow || "none";
+  document.getElementById("css-raw").value = b.rawCss || "";
+}
+
+function updateSelectedProp(prop, val) {
+  const b = getSelectedBlock();
+  if (!b) return;
+  if (prop === "text") {
+    if (b.text !== null) b.text = val;
+    else b.html = val;
+  } else {
+    b[prop] = val;
+  }
+  renderCanvas();
+}
+
+function applyStyle(prop, val) {
+  const b = getSelectedBlock();
+  if (!b) return;
+  if (val === "" || val === "NaNpx") {
+    delete b.style[prop];
+  } else {
+    b.style[prop] = val;
+  }
+  renderCanvas();
+}
+
+function scaleElement(percent) {
+  const b = getSelectedBlock();
+  if (!b) return;
+  b.scale = parseInt(percent);
+  document.getElementById("scale-val").textContent = percent + "%";
+  if (percent == 100) {
+    delete b.style.transform;
+    delete b.style.transformOrigin;
+  } else {
+    b.style.transform = `scale(${percent / 100})`;
+    b.style.transformOrigin = "top center";
+  }
+  renderCanvas();
+}
+
+function applyRawCss(raw) {
+  const b = getSelectedBlock();
+  if (!b) return;
+  b.rawCss = raw;
+  renderCanvas();
+}
+
+function handleLocalImageUpload(event) {
+  const file = event.target.files[0];
+  const b = getSelectedBlock();
+  if (!file || !b) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    b.src = e.target.result; // Embedded Base64 Data URI for 100% offline usage
+    renderCanvas();
+  };
+  reader.readAsDataURL(file);
+}
+
+function updateGlobalCss(prop, val) {
+  state.globalCss[prop] = val;
+  renderCanvas();
+}
+
+// ==========================================
+// JS FEATURE TEMPLATES & META / PWA
+// ==========================================
+function toggleJsFeature(key) {
+  state.jsFeatures[key] = !state.jsFeatures[key];
+  syncUiFromState();
+  renderCanvas();
+}
+
+function togglePwaMeta(checked) {
+  state.meta.pwaEnabled = checked;
+}
+
+function addCustomMeta() {
+  const attr = document.getElementById("custom-meta-attr").value;
+  const key = document.getElementById("custom-meta-key").value.trim();
+  const value = document.getElementById("custom-meta-val").value.trim();
+  if (!key || !value) return;
+  state.meta.customTags.push({ attr, key, value });
+  document.getElementById("custom-meta-key").value = "";
+  document.getElementById("custom-meta-val").value = "";
+  renderCustomMetaList();
+}
+
+function removeCustomMeta(idx) {
+  state.meta.customTags.splice(idx, 1);
+  renderCustomMetaList();
+}
+
+function renderCustomMetaList() {
+  const list = document.getElementById("custom-meta-list");
+  list.innerHTML = "";
+  state.meta.customTags.forEach((m, idx) => {
+    const row = document.createElement("div");
+    row.className = "meta-list-item";
+    row.innerHTML = `
+      <span>&lt;meta ${m.attr}="${escapeHtml(m.key)}" content="${escapeHtml(m.value)}"&gt;</span>
+      <button class="btn danger" style="padding:2px 6px;" onclick="removeCustomMeta(${idx})">✕</button>
+    `;
+    list.appendChild(row);
+  });
+}
+
+// ==========================================
+// HTML5 COMPILER (CANVAS & STANDALONE EXPORT)
+// ==========================================
+function styleObjToString(styleObj, rawCss = "") {
+  const css = Object.entries(styleObj || {})
+    .map(([k, v]) => `${k.replace(/[A-Z]/g, m => "-" + m.toLowerCase())}:${v}`)
+    .join("; ");
+  return css + (rawCss ? "; " + rawCss : "");
+}
+
+function buildHeadTags() {
+  const m = state.meta;
+  let tags = [
+    `<meta charset="UTF-8">`,
+    `<meta name="viewport" content="width=device-width, initial-scale=1.0">`,
+    `<title>${escapeHtml(m.title)}</title>`,
+    `<meta name="description" content="${escapeHtml(m.description)}">`,
+    `<meta name="theme-color" content="${m.themeColor}">`
+  ];
+
+  // Custom Meta Tags
+  m.customTags.forEach(ct => {
+    tags.push(`<meta ${ct.attr}="${escapeHtml(ct.key)}" content="${escapeHtml(ct.value)}">`);
+  });
+
+  // Installable PWA Web App Meta & Inline Manifest
+  if (m.pwaEnabled) {
+    const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="${m.themeColor}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="240" font-weight="bold" fill="#ffffff">${escapeHtml((m.appName || "A")[0].toUpperCase())}</text></svg>`;
+    const iconDataUri = "data:image/svg+xml;base64," + btoa(iconSvg);
+
+    const manifestObj = {
+      name: m.title,
+      short_name: m.appName || "OfflineApp",
+      start_url: ".",
+      display: m.display || "standalone",
+      background_color: state.globalCss.backgroundColor,
+      theme_color: m.themeColor,
+      icons: [
+        { src: iconDataUri, sizes: "192x192", type: "image/svg+xml" },
+        { src: iconDataUri, sizes: "512x512", type: "image/svg+xml" }
+      ]
+    };
+    const manifestUri = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifestObj));
+
+    tags.push(`<!-- Installable Web App (PWA) Meta Tags -->`);
+    tags.push(`<meta name="mobile-web-app-capable" content="yes">`);
+    tags.push(`<meta name="apple-mobile-web-app-capable" content="yes">`);
+    tags.push(`<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`);
+    tags.push(`<meta name="apple-mobile-web-app-title" content="${escapeHtml(m.appName || "OfflineApp")}">`);
+    tags.push(`<link rel="apple-touch-icon" href="${iconDataUri}">`);
+    tags.push(`<link rel="icon" type="image/svg+xml" href="${iconDataUri}">`);
+    tags.push(`<link rel="manifest" href="${manifestUri}">`);
+  }
+
+  return tags.join("\n  ");
+}
+
+function buildBodyElements(isEditor = false) {
+  return state.blocks.map(b => {
+    const styleStr = styleObjToString(b.style, b.rawCss);
+    const editorAttrs = isEditor ? ` data-block-id="${b.id}" class="of-block"` : ` class="of-reveal"`;
+
+    if (b.tag === "img") {
+      return `<img src="${b.src}" alt="${escapeHtml(b.label)}" style="${styleStr}"${editorAttrs}>`;
+    }
+    if (b.tag === "hr") {
+      return `<hr style="${styleStr}"${editorAttrs}>`;
+    }
+    if (b.tag === "a") {
+      return `<a href="${escapeHtml(b.href || "#")}" style="${styleStr}"${editorAttrs}>${escapeHtml(b.text || "")}</a>`;
+    }
+    const content = b.text !== null ? escapeHtml(b.text) : (b.html || "");
+    return `<${b.tag} style="${styleStr}"${editorAttrs}>${content}</${b.tag}>`;
+  }).join("\n  ");
+}
+
+function buildJsModules(isEditor = false) {
+  let scripts = [];
+
+  if (state.jsFeatures.darkmode) {
+    scripts.push(`
+    // Feature: Dark/Light Theme Switcher
+    (function(){
+      const btn = document.createElement('button');
+      btn.textContent = '🌓 Theme';
+      btn.setAttribute('aria-label', 'Toggle Dark Mode');
+      Object.assign(btn.style, {
+        position:'fixed', bottom:'20px', left:'20px', zIndex:'9999',
+        padding:'10px 14px', borderRadius:'999px', border:'none',
+        background:'#0f172a', color:'#fff', cursor:'pointer',
+        boxShadow:'0 4px 12px rgba(0,0,0,0.25)', fontWeight:'600', fontSize:'13px'
+      });
+      let dark = false;
+      btn.onclick = () => {
+        dark = !dark;
+        document.body.style.filter = dark ? 'invert(0.92) hue-rotate(180deg)' : 'none';
+      };
+      document.body.appendChild(btn);
+    })();`);
+  }
+
+  if (state.jsFeatures.scrolltop) {
+    scripts.push(`
+    // Feature: Smooth Scroll-to-Top
+    (function(){
+      const topBtn = document.createElement('button');
+      topBtn.textContent = '↑ Top';
+      Object.assign(topBtn.style, {
+        position:'fixed', bottom:'20px', right:'20px', zIndex:'9999',
+        padding:'10px 14px', borderRadius:'999px', border:'none',
+        background:'#3b82f6', color:'#fff', cursor:'pointer',
+        boxShadow:'0 4px 12px rgba(0,0,0,0.25)', fontWeight:'600', fontSize:'13px',
+        display:'none'
+      });
+      window.addEventListener('scroll', () => {
+        topBtn.style.display = window.scrollY > 180 ? 'block' : 'none';
+      });
+      topBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.body.appendChild(topBtn);
+    })();`);
+  }
+
+  if (state.jsFeatures.scrollreveal && !isEditor) {
+    scripts.push(`
+    // Feature: Scroll Reveal Animations
+    (function(){
+      const style = document.createElement('style');
+      style.textContent = '.of-reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.of-reveal.visible{opacity:1;transform:none}';
+      document.head.appendChild(style);
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+      }, { threshold: 0.1 });
+      document.querySelectorAll('.of-reveal').forEach(el => obs.observe(el));
+    })();`);
+  }
+
+  if (state.jsFeatures.toast && !isEditor) {
+    scripts.push(`
+    // Feature: Interactive Toast Notifications
+    (function(){
+      function showToast(msg){
+        const t = document.createElement('div');
+        t.textContent = msg;
+        Object.assign(t.style, {
+          position:'fixed', top:'20px', right:'20px', zIndex:'10000',
+          background:'#10b981', color:'#fff', padding:'12px 18px',
+          borderRadius:'8px', boxShadow:'0 8px 20px rgba(0,0,0,0.2)',
+          fontWeight:'600', fontSize:'14px'
+        });
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3200);
+      }
+      document.querySelectorAll('form').forEach(f => {
+        f.addEventListener('submit', e => {
+          e.preventDefault();
+          showToast('✓ Submitted successfully!');
+          f.reset();
+        });
+      });
+    })();`);
+  }
+
+  if (state.jsFeatures.pwa && !isEditor) {
+    scripts.push(`
+    // Feature: Offline Service Worker Registration (Blob SW)
+    (function(){
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        const swCode = "self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));";
+        const blob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+      }
+    })();`);
+  }
+
+  if (state.customJs && !isEditor) {
+    scripts.push(`// Custom User JavaScript
+${state.customJs}`);
+  }
+
+  return scripts.join("\n");
+}
+
+function generateFullHtml(isEditor = false) {
+  const editorStyles = isEditor ? `
+    .of-block { cursor: pointer; transition: outline 0.1s; position: relative; }
+    .of-block:hover { outline: 2px dashed #3b82f6; outline-offset: -2px; }
+    .of-block.of-selected { outline: 2px solid #2563eb !important; outline-offset: -2px; }
+  ` : "";
+
+  const editorBridge = isEditor ? `
+    <script>
+      document.addEventListener('click', function(e) {
+        const target = e.target.closest('[data-block-id]');
+        if (target) {
+          e.preventDefault();
+          e.stopPropagation();
+          window.parent.postMessage({ type: 'SELECT_BLOCK', id: target.getAttribute('data-block-id') }, '*');
+        }
+      });
+      document.addEventListener('dblclick', function(e) {
+        const target = e.target.closest('[data-block-id]');
+        if (target && target.tagName !== 'IMG' && target.tagName !== 'HR') {
+          target.contentEditable = true;
+          target.focus();
+          target.onblur = function() {
+            target.contentEditable = false;
+            window.parent.postMessage({
+              type: 'INLINE_EDIT',
+              id: target.getAttribute('data-block-id'),
+              html: target.innerHTML,
+              text: target.innerText
+            }, '*');
+          };
+        }
+      });
+    <\/script>
+  ` : "";
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  ${buildHeadTags()}
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: ${state.globalCss.fontFamily};
+      background-color: ${state.globalCss.backgroundColor};
+      color: ${state.globalCss.color};
+      line-height: 1.5;
+    }
+    ${state.globalCustomCss}
+    ${editorStyles}
+  </style>
+</head>
+<body>
+  ${buildBodyElements(isEditor)}
+  <script>
+    ${buildJsModules(isEditor)}
+  <\/script>
+  ${editorBridge}
+</body>
+</html>`;
+}
+
+function renderCanvas() {
+  const iframe = document.getElementById("site-canvas");
+  iframe.srcdoc = generateFullHtml(true);
+  iframe.onload = () => highlightInCanvas(state.selectedId);
+}
+
+function highlightInCanvas(id) {
+  const iframe = document.getElementById("site-canvas");
+  if (!iframe.contentDocument) return;
+  iframe.contentDocument.querySelectorAll(".of-block").forEach(el => {
+    el.classList.toggle("of-selected", el.getAttribute("data-block-id") === id);
+  });
+}
+
+// Listen to iframe selection & inline text edits
+window.addEventListener("message", (e) => {
+  if (!e.data) return;
+  if (e.data.type === "SELECT_BLOCK") {
+    selectElement(e.data.id);
+  } else if (e.data.type === "INLINE_EDIT") {
+    const b = state.blocks.find(x => x.id === e.data.id);
+    if (b) {
+      if (b.text !== null) b.text = e.data.text;
+      else b.html = e.data.html;
+      populateInspector();
+    }
+  }
+});
+
+// ==========================================
+// UI HELPERS, PERSISTENCE & EXPORT
+// ==========================================
+function switchLeftTab(tab, btn) {
+  document.querySelectorAll(".sidebar-left .tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".sidebar-left .panel-content").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("tab-" + tab).classList.add("active");
+}
+
+function switchRightTab(tab, btn) {
+  document.querySelectorAll(".sidebar-right .tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".sidebar-right .panel-content").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById("rtab-" + tab).classList.add("active");
+}
+
+function setViewport(mode) {
+  const wrap = document.getElementById("canvas-wrapper");
+  wrap.className = "canvas-frame-wrapper " + (mode === "desktop" ? "" : mode);
+  ["desktop", "tablet", "mobile"].forEach(m => {
+    document.getElementById("view-" + m).classList.toggle("active", m === mode);
+  });
+}
+
+function openMetaModal() {
+  document.getElementById("meta-modal").classList.add("open");
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function openExportModal() {
+  const code = generateFullHtml(false);
+  document.getElementById("exported-code-box").value = code;
+  document.getElementById("export-modal").classList.add("open");
+}
+
+function copyExportedCode() {
+  const box = document.getElementById("exported-code-box");
+  box.select();
+  navigator.clipboard.writeText(box.value);
+  alert("HTML5 code copied to clipboard!");
+}
+
+function downloadHtmlFile() {
+  const code = generateFullHtml(false);
+  const blob = new Blob([code], { type: "text/html;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "index.html";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function saveProjectLocal() {
+  localStorage.setItem("offlineforge_draft", JSON.stringify(state));
+  alert("Project draft saved locally in your browser (100% offline)!");
+}
+
+function clearCanvasConfirm() {
+  if (confirm("Reset canvas to an empty page?")) {
+    state.blocks = [];
+    state.selectedId = null;
+    renderCanvas();
+    renderDomTree();
+    populateInspector();
+  }
+}
+
+function updateBrowserBar() {
+  document.getElementById("browser-title-bar").textContent = `${state.meta.title} — Offline Live Canvas`;
+}
+
+function syncUiFromState() {
+  document.getElementById("meta-title").value = state.meta.title;
+  document.getElementById("meta-desc").value = state.meta.description;
+  document.getElementById("meta-theme-color").value = state.meta.themeColor;
+  document.getElementById("pwa-enable-check").checked = state.meta.pwaEnabled;
+  document.getElementById("pwa-short-name").value = state.meta.appName;
+  document.getElementById("pwa-display").value = state.meta.display;
+  document.getElementById("global-font").value = state.globalCss.fontFamily;
+  document.getElementById("global-bg").value = state.globalCss.backgroundColor;
+  document.getElementById("global-color").value = state.globalCss.color;
+  document.getElementById("global-custom-css").value = state.globalCustomCss;
+  document.getElementById("custom-js-input").value = state.customJs;
+
+  Object.keys(state.jsFeatures).forEach(k => {
+    const btn = document.getElementById("js-btn-" + k);
+    if (!btn) return;
+    if (state.jsFeatures[k]) {
+      btn.textContent = "✓ Enabled (Click to Remove)";
+      btn.className = "btn success";
+    } else {
+      btn.textContent = "+ Enable Feature";
+      btn.className = "btn primary";
+    }
+  });
+  updateBrowserBar();
+}
+
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function rgbToHex(col) {
+  if (!col) return "#000000";
+  if (col.startsWith("#")) return col.length === 7 ? col : "#000000";
+  const m = col.match(/\d+/g);
+  if (!m || m.length < 3) return "#000000";
+  return "#" + m.slice(0, 3).map(x => parseInt(x).toString(16).padStart(2, "0")).join("");
+}
+
+init();
+</script>
+</body>
+</html>
